@@ -1066,8 +1066,8 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
     local bossChoice = choiceButton(otherFarmGroup, state.bossName .. "   ▾",
         UDim2.fromOffset(12, 588), UDim2.fromOffset(550, 38))
     bossChoice.ZIndex = 45
-    local bossList = make("ScrollingFrame", otherPage, {
-        Position = UDim2.fromOffset(27, 158), Size = UDim2.fromOffset(550, 285),
+    local bossList = make("ScrollingFrame", interior, {
+        Position = UDim2.fromOffset(35, 120), Size = UDim2.fromOffset(550, 285),
         BackgroundColor3 = Color3.fromRGB(15, 6, 13), BorderSizePixel = 0,
         CanvasSize = UDim2.fromOffset(0, 0), ScrollBarThickness = 5,
         Visible = false, ZIndex = 90, ClipsDescendants = true,
@@ -1659,6 +1659,7 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
         settingsPage.Visible = tab == "settings"
         playerList.Visible = false
         picker.Visible = false
+        bossList.Visible = false
         autoQuestButton.Visible = tab == "fam" and state.mode ~= "level"
         homeTab.BackgroundColor3 = home and RED or RED_DEEP
         famTab.BackgroundColor3 = tab == "fam" and RED or RED_DEEP
@@ -3291,7 +3292,7 @@ return function(onStatus)
                                 local sent = pcall(function()
                                     leftClick:FireServer(direction.Unit, fruitCombo)
                                 end)
-                                if not sent then
+                                if not sent or now - lastProgress > 2.5 then
                                     pcall(function() tool:Activate() end)
                                 end
                             end
@@ -3726,6 +3727,7 @@ return function(onStatus)
         end
         autoQuest = questToggle == true
         if not on then
+            if not enabled then return true end
             enabled = false
             generation += 1
             confirmedQuest = nil
@@ -4487,7 +4489,7 @@ return function(report)
         end
         local now = os.clock()
         local fruitCombat = config.weapon == "Trai" or config.weapon == "Trái"
-        local minimumHover = fruitCombat and 4 or 20
+        local minimumHover = fruitCombat and 4 or 8
         if raidLastHealth and enemyHum.Health < raidLastHealth then
             raidLastDamage = now
             status("Đang đánh " .. enemy.Name .. " • " ..
@@ -4530,7 +4532,7 @@ return function(report)
                         local sent = pcall(function()
                             leftClick:FireServer(direction.Unit, raidFruitCombo)
                         end)
-                        if not sent then
+                        if not sent or now - raidLastDamage > 2.5 then
                             pcall(function() tool:Activate() end)
                         end
                     end
