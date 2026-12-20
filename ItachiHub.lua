@@ -54,6 +54,34 @@ local function tween(object, duration, style, properties)
     return animation
 end
 
+local function switch(parent, position, size, zIndex)
+    local track = make("TextButton", parent, {
+        Position = position, Size = size,
+        BackgroundColor3 = Color3.fromRGB(69, 69, 76),
+        BorderSizePixel = 0, AutoButtonColor = false,
+        Text = "", ZIndex = zIndex,
+    })
+    corner(track, 100)
+    local thumbSize = size.Y.Offset - 6
+    local thumb = make("Frame", track, {
+        Position = UDim2.fromOffset(3, 3),
+        Size = UDim2.fromOffset(thumbSize, thumbSize),
+        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+        BorderSizePixel = 0, ZIndex = zIndex + 1,
+    })
+    corner(thumb, 100)
+    local function paint(on)
+        tween(track, 0.18, Enum.EasingStyle.Quad, {
+            BackgroundColor3 = on and RED or Color3.fromRGB(69, 69, 76),
+        })
+        tween(thumb, 0.18, Enum.EasingStyle.Quad, {
+            Position = UDim2.fromOffset(on and
+                (size.X.Offset - thumbSize - 3) or 3, 3),
+        })
+    end
+    return track, paint
+end
+
 local function label(parent, text, size, position, fontSize, color, zIndex)
     return make("TextLabel", parent, {
         Size = size, Position = position, BackgroundTransparency = 1,
@@ -349,7 +377,7 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
     emblem.Visible = false
     local title = label(panel, "ITACHIHUB", UDim2.fromOffset(300, 34),
         UDim2.fromOffset(24, 16), 27, WHITE, 16)
-    local subtitle = label(panel, "BLOX FRUITS  •  v3.3", UDim2.fromOffset(195, 18),
+    local subtitle = label(panel, "BLOX FRUITS  •  v3.4", UDim2.fromOffset(195, 18),
         UDim2.fromOffset(27, 49), 11, RED_BRIGHT, 16)
     local close = make("TextButton", panel, {
         Position = UDim2.fromOffset(602, 25), Size = UDim2.fromOffset(28, 28),
@@ -410,6 +438,12 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
     })
     corner(autoQuestButton, 8)
     stroke(autoQuestButton, RED, 1.4)
+    autoQuestButton.TextXAlignment = Enum.TextXAlignment.Left
+    make("UIPadding", autoQuestButton, {
+        PaddingLeft = UDim.new(0, 9), PaddingRight = UDim.new(0, 50),
+    })
+    local questTrack, paintQuest = switch(autoQuestButton,
+        UDim2.fromOffset(184, 7), UDim2.fromOffset(42, 24), 24)
     local function syncQuestToggle()
         autoQuestButton.Visible = state.mode ~= "level"
         local questName = state.mode == "bone" and "BONE" or "KATAKURI"
@@ -419,10 +453,10 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
         if state.autoQuest and level and level.Value < required then
             autoQuestButton.Text = "NV " .. questName .. " CẦN LV " .. required
         else
-            autoQuestButton.Text = "TỰ NHẬN NV " .. questName ..
-                (state.autoQuest and "   BẬT" or "   TẮT")
+            autoQuestButton.Text = "TỰ NHẬN NV " .. questName
         end
         autoQuestButton.BackgroundColor3 = state.autoQuest and RED or RED_DEEP
+        paintQuest(state.autoQuest)
     end
     task.spawn(function()
         local data = player:WaitForChild("Data", 20)
@@ -432,12 +466,14 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
             syncQuestToggle()
         end
     end)
-    bind(autoQuestButton.Activated, function()
+    local function toggleQuest()
         if state.mode == "level" then return end
         state.autoQuest = not state.autoQuest
         syncQuestToggle()
         notify()
-    end)
+    end
+    bind(autoQuestButton.Activated, toggleQuest)
+    bind(questTrack.Activated, toggleQuest)
     local modeMenu = make("Frame", interior, {
         Position = UDim2.fromOffset(15, 98), Size = UDim2.fromOffset(210, 124),
         BackgroundColor3 = Color3.fromRGB(29, 12, 18),
@@ -622,12 +658,11 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
     local autoStatLabel = label(autoStat, "TỰ CỘNG CHỈ SỐ",
         UDim2.fromOffset(393, 29), UDim2.fromOffset(12, 3), 12, WHITE, 13)
     autoStatLabel.TextXAlignment = Enum.TextXAlignment.Left
-    local autoStatSwitch = choiceButton(autoStat, "○ TẮT",
-        UDim2.fromOffset(420, 3), UDim2.fromOffset(101, 29))
-    autoStatSwitch.ZIndex = 14
+    local autoStatSwitch, paintStat = switch(autoStat,
+        UDim2.fromOffset(467, 5), UDim2.fromOffset(48, 25), 14)
     syncAutoStat = function(message)
         autoStatLabel.Text = message or "TỰ CỘNG CHỈ SỐ"
-        autoStatSwitch.Text = state.statsEnabled and "● BẬT" or "○ TẮT"
+        paintStat(state.statsEnabled)
         autoStat.BackgroundColor3 = state.statsEnabled and RED or RED_DEEP
     end
     bind(autoStatSwitch.Activated, function()
@@ -647,14 +682,8 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
         UDim2.fromOffset(18, 15), 16, WHITE, 14)
     local farmDescription = label(farm, "Đang tắt", UDim2.fromOffset(190, 22),
         UDim2.fromOffset(160, 20), 11, MUTED, 14)
-    local track = make("TextButton", farm, {
-        Position = UDim2.fromOffset(414, 15), Size = UDim2.fromOffset(99, 33),
-        BackgroundColor3 = Color3.fromRGB(56, 43, 49),
-        BorderSizePixel = 0, ZIndex = 14, Text = "○ TẮT",
-        TextColor3 = WHITE, Font = Enum.Font.GothamBold,
-        TextSize = 12, AutoButtonColor = false,
-    })
-    corner(track, 8)
+    local track, paintFarm = switch(farm,
+        UDim2.fromOffset(456, 18), UDim2.fromOffset(52, 27), 14)
 
     local function syncChoices()
         weaponCurrent.Text = weaponNames[state.weapon] .. "   ▾"
@@ -664,11 +693,7 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
         tween(farm, 0.22, Enum.EasingStyle.Quad, {
             BackgroundColor3 = state.enabled and RED or RED_DEEP,
         })
-        tween(track, 0.22, Enum.EasingStyle.Quad, {
-            BackgroundColor3 = state.enabled and Color3.fromRGB(101, 12, 26)
-                or Color3.fromRGB(56, 43, 49),
-        })
-        track.Text = state.enabled and "● BẬT" or "○ TẮT"
+        paintFarm(state.enabled)
         farmDescription.Text = state.enabled and "Đang chạy" or "Đang tắt"
         farmDescription.TextColor3 = state.enabled and WHITE or MUTED
     end
@@ -859,6 +884,27 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
     islandLight("kitsune", "Kitsune", 294, 424)
 
     homeTab.Parent = panel
+    local famScroll = make("ScrollingFrame", interior, {
+        Name = "FamControls", Position = UDim2.fromOffset(0, 52),
+        Size = UDim2.fromOffset(610, 463),
+        BackgroundTransparency = 1, BorderSizePixel = 0,
+        ZIndex = 11, Active = true, Visible = false,
+        ClipsDescendants = true,
+        ScrollingDirection = Enum.ScrollingDirection.Y,
+        ScrollBarThickness = 4, ScrollBarImageColor3 = RED,
+        CanvasSize = UDim2.fromOffset(0, 510),
+        ElasticBehavior = Enum.ElasticBehavior.Never,
+    })
+    for _, child in ipairs(interior:GetChildren()) do
+        if child:IsA("GuiObject") and child ~= famScroll and
+            child ~= shine and child ~= famTab and
+            child ~= sectionTitle and child ~= homePage then
+            local position = child.Position
+            child.Parent = famScroll
+            child.Position = UDim2.new(position.X.Scale, position.X.Offset,
+                position.Y.Scale, position.Y.Offset - 52)
+        end
+    end
     homeTab.Position, homeTab.Size = UDim2.fromOffset(476, 23), UDim2.fromOffset(82, 32)
     famTab.Position, famTab.Size = UDim2.fromOffset(15, 13), UDim2.fromOffset(64, 32)
     sectionTitle.Visible = false
@@ -898,16 +944,20 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
         tabArts[key], tabHolders[key], tabArtPositions[key] = image, holder, position
         return image
     end
-    local famArt = addTabArt(interior, "fam", 20,
-        UDim2.fromOffset(325, 57), UDim2.fromOffset(255, 452))
+    local famArt = addTabArt(famScroll, "fam", 11,
+        UDim2.fromOffset(325, 5), UDim2.fromOffset(255, 452))
     famArt.Visible = false
     local function extraPage(name, key)
-        local page = make("Frame", interior, {
+        local page = make("ScrollingFrame", interior, {
             Name = name, Position = UDim2.fromOffset(15, 52),
             Size = UDim2.fromOffset(580, 463),
             BackgroundColor3 = Color3.fromRGB(20, 10, 16),
             BorderSizePixel = 0, Visible = false, ZIndex = 40,
-            ClipsDescendants = true,
+            ClipsDescendants = true, Active = true,
+            ScrollingDirection = Enum.ScrollingDirection.Y,
+            ScrollBarThickness = 4, ScrollBarImageColor3 = RED,
+            CanvasSize = UDim2.fromOffset(0, 510),
+            ElasticBehavior = Enum.ElasticBehavior.Never,
         })
         corner(page, 12)
         stroke(page, RED_DEEP, 1.5)
@@ -935,27 +985,13 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
             Color = ColorSequence.new(Color3.fromRGB(71, 24, 37),
                 Color3.fromRGB(31, 20, 29)), Rotation = 0,
         })
-        local caption = label(row, text, UDim2.fromOffset(408, 30),
+        local caption = label(row, text, UDim2.fromOffset(460, 30),
             UDim2.fromOffset(12, 6), 12, WHITE, 43)
         caption.TextXAlignment = Enum.TextXAlignment.Left
-        local button = make("TextButton", row, {
-            Position = UDim2.fromOffset(441, 6), Size = UDim2.fromOffset(99, 30),
-            BackgroundColor3 = RED_DEEP, TextColor3 = WHITE,
-            Font = Enum.Font.GothamBold, TextSize = 12,
-            BorderSizePixel = 0, AutoButtonColor = false, ZIndex = 44,
-        })
-        corner(button, 8)
-        bind(button.MouseEnter, function()
-            tween(button, 0.16, Enum.EasingStyle.Quad,
-                { BackgroundColor3 = RED_BRIGHT })
-        end)
-        bind(button.MouseLeave, function()
-            tween(button, 0.16, Enum.EasingStyle.Quad,
-                { BackgroundColor3 = state[key] and RED or RED_DEEP })
-        end)
+        local button, paintToggle = switch(row,
+            UDim2.fromOffset(491, 9), UDim2.fromOffset(48, 24), 44)
         local function refresh()
-            button.Text = state[key] and "●  BẬT" or "○  TẮT"
-            button.BackgroundColor3 = state[key] and RED or RED_DEEP
+            paintToggle(state[key])
         end
         refreshExtraToggles[key] = refresh
         bind(button.Activated, function()
@@ -1499,6 +1535,7 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
         turnDirection = -turnDirection
         activeArtKey = tabArts[tab] and tab or nil
         homePage.Visible = home
+        famScroll.Visible = tab == "fam"
         famArt.Visible = tab == "fam"
         otherPage.Visible = tab == "other"
         fruitPage.Visible = tab == "fruit"
@@ -1530,6 +1567,10 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
             activePage.Position = UDim2.fromOffset(15, 52 + turnDirection * 15)
             tween(activePage, 0.4, Enum.EasingStyle.Quart,
                 { Position = UDim2.fromOffset(15, 52) })
+        elseif tab == "fam" then
+            famScroll.Position = UDim2.fromOffset(0, 52 + turnDirection * 15)
+            tween(famScroll, 0.4, Enum.EasingStyle.Quart,
+                { Position = UDim2.fromOffset(0, 52) })
         elseif home then
             homePage.Position = UDim2.fromOffset(15, 52 + turnDirection * 15)
             tween(homePage, 0.4, Enum.EasingStyle.Quart,
