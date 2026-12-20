@@ -62,6 +62,7 @@ local function switch(parent, position, size, zIndex)
         Text = "", ZIndex = zIndex,
     })
     corner(track, 100)
+    local trackOutline = stroke(track, Color3.fromRGB(126, 86, 99), 1.3, 0.32)
     local thumbSize = size.Y.Offset - 6
     local thumb = make("Frame", track, {
         Position = UDim2.fromOffset(3, 3),
@@ -70,13 +71,21 @@ local function switch(parent, position, size, zIndex)
         BorderSizePixel = 0, ZIndex = zIndex + 1,
     })
     corner(thumb, 100)
+    local thumbOutline = stroke(thumb, Color3.fromRGB(255, 255, 255), 1, 0.3)
     local function paint(on)
         tween(track, 0.18, Enum.EasingStyle.Quad, {
             BackgroundColor3 = on and RED or Color3.fromRGB(69, 69, 76),
         })
+        tween(trackOutline, 0.18, Enum.EasingStyle.Quad, {
+            Color = on and RED_BRIGHT or Color3.fromRGB(126, 86, 99),
+            Transparency = on and 0.02 or 0.32,
+        })
         tween(thumb, 0.18, Enum.EasingStyle.Quad, {
             Position = UDim2.fromOffset(on and
                 (size.X.Offset - thumbSize - 3) or 3, 3),
+        })
+        tween(thumbOutline, 0.18, Enum.EasingStyle.Quad, {
+            Transparency = on and 0 or 0.3,
         })
     end
     return track, paint
@@ -178,7 +187,7 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
         local camera = workspace.CurrentCamera
         local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
         scale.Scale = math.clamp(math.min(viewport.X / 740,
-            viewport.Y / 735), 0.48, 1)
+            viewport.Y / 735), 0.48, 1.06)
         stage.Size = UDim2.fromScale(1 / scale.Scale, 1 / scale.Scale)
     end
     updateScale()
@@ -383,7 +392,7 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
     emblem.Visible = false
     local title = label(panel, "ITACHIHUB", UDim2.fromOffset(300, 34),
         UDim2.fromOffset(24, 16), 27, WHITE, 16)
-    local subtitle = label(panel, "BLOX FRUITS  •  v3.6", UDim2.fromOffset(195, 18),
+    local subtitle = label(panel, "BLOX FRUITS  •  v3.7", UDim2.fromOffset(195, 18),
         UDim2.fromOffset(27, 49), 11, RED_BRIGHT, 16)
     local close = make("TextButton", panel, {
         Position = UDim2.fromOffset(642, 25), Size = UDim2.fromOffset(28, 28),
@@ -745,6 +754,33 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
     corner(homeHealthDot, 5)
     local homeRuntime = label(homeStatus, "ĐANG CHẠY • 00:00:00",
         UDim2.fromOffset(225, 25), UDim2.fromOffset(31, 8), 12, WHITE, 42)
+    local keyExpiry
+    local homeKeyTime = label(homeStatus, "THỜI GIAN DÙNG KEY: ...",
+        UDim2.fromOffset(320, 25), UDim2.fromOffset(260, 8),
+        11, Color3.fromRGB(255, 187, 194), 42)
+    homeKeyTime.TextXAlignment = Enum.TextXAlignment.Right
+    local function updateKeyTime()
+        if keyExpiry == -1 then
+            homeKeyTime.Text = "THỜI GIAN DÙNG KEY: VĨNH VIỄN"
+            homeKeyTime.TextColor3 = Color3.fromRGB(83, 239, 140)
+            return
+        end
+        if not keyExpiry then
+            homeKeyTime.Text = "THỜI GIAN DÙNG KEY: ĐANG KIỂM TRA"
+            return
+        end
+        local remaining = math.max(0, math.floor(keyExpiry - os.time()))
+        local days = math.floor(remaining / 86400)
+        local hours = math.floor(remaining / 3600) % 24
+        local minutes = math.floor(remaining / 60) % 60
+        local seconds = remaining % 60
+        local duration = days > 0 and string.format("%d ngày %02d:%02d:%02d",
+            days, hours, minutes, seconds) or
+            string.format("%02d:%02d:%02d", hours, minutes, seconds)
+        homeKeyTime.Text = "THỜI GIAN DÙNG KEY: " .. duration
+        homeKeyTime.TextColor3 = remaining > 0 and
+            Color3.fromRGB(255, 187, 194) or Color3.fromRGB(242, 71, 82)
+    end
     local homeAccount = label(homeStatus, "@" .. player.Name .. " • LV ...",
         UDim2.fromOffset(560, 20), UDim2.fromOffset(31, 35), 11, MUTED, 42)
     local avatarCard = make("Frame", homePage, {
@@ -1661,15 +1697,15 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
         picker.Visible = false
         bossList.Visible = false
         autoQuestButton.Visible = tab == "fam" and state.mode ~= "level"
-        homeTab.BackgroundColor3 = home and RED or RED_DEEP
-        famTab.BackgroundColor3 = tab == "fam" and RED or RED_DEEP
-        otherTab.BackgroundColor3 = tab == "other" and RED or RED_DEEP
-        fruitTab.BackgroundColor3 = tab == "fruit" and RED or RED_DEEP
-        shopTab.BackgroundColor3 = tab == "shop" and RED or RED_DEEP
-        espTab.BackgroundColor3 = tab == "esp" and RED or RED_DEEP
-        combatTab.BackgroundColor3 = tab == "combat" and RED or RED_DEEP
-        raceTab.BackgroundColor3 = tab == "race" and RED or RED_DEEP
-        settingsTab.BackgroundColor3 = tab == "settings" and RED or RED_DEEP
+        for name, button in pairs({ home = homeTab, fam = famTab,
+            other = otherTab, fruit = fruitTab, shop = shopTab,
+            esp = espTab, combat = combatTab, race = raceTab,
+            settings = settingsTab }) do
+            tween(button, 0.22, Enum.EasingStyle.Quad, {
+                BackgroundColor3 = name == tab and RED or RED_DEEP,
+                TextColor3 = name == tab and Color3.new(1, 1, 1) or WHITE,
+            })
+        end
         modeMenu.Visible = false
         countMenu.Visible = false
         statMenu.Visible = false
@@ -1681,17 +1717,21 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
             race = racePage,
             settings = settingsPage })[tab]
         if activePage then
+            activePage.BackgroundTransparency = 0.38
             activePage.Position = UDim2.fromOffset(15, 52 + turnDirection * 15)
             tween(activePage, 0.4, Enum.EasingStyle.Quart,
-                { Position = UDim2.fromOffset(15, 52) })
+                { Position = UDim2.fromOffset(15, 52),
+                    BackgroundTransparency = 0 })
         elseif tab == "fam" then
             famScroll.Position = UDim2.fromOffset(0, 52 + turnDirection * 15)
             tween(famScroll, 0.4, Enum.EasingStyle.Quart,
                 { Position = UDim2.fromOffset(0, 52) })
         elseif home then
+            homePage.BackgroundTransparency = 0.38
             homePage.Position = UDim2.fromOffset(15, 52 + turnDirection * 15)
             tween(homePage, 0.4, Enum.EasingStyle.Quart,
-                { Position = UDim2.fromOffset(15, 52) })
+                { Position = UDim2.fromOffset(15, 52),
+                    BackgroundTransparency = 0 })
         end
         if activeArtKey then
             local holder = tabHolders[activeArtKey]
@@ -2132,6 +2172,7 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
             local level = data and data:FindFirstChild("Level")
             homeAccount.Text = "@" .. player.Name .. " • LV " ..
                 tostring(level and level.Value or "...")
+            updateKeyTime()
             perfWindowStart, perfFrames = os.clock(), 0
         end
         local spin = (clock * 95) % 360
@@ -2209,8 +2250,17 @@ local function createItachiUI(onChange, imageAsset, initialState, travelControll
     end)
 
     return {
+        setKeyExpiry = function(_, expiresAt)
+            local value = tonumber(expiresAt)
+            keyExpiry = value == -1 and -1 or
+                (value and value > 0 and value < math.huge and value or nil)
+            if gui.Parent then updateKeyTime() end
+        end,
         setStatus = function(_, message)
             if gui.Parent then status.Text = tostring(message or "ItachiHub đã sẵn sàng") end
+        end,
+        setRaceStatus = function(_, message)
+            if gui.Parent then raceStatus.Text = tostring(message or "Đang chờ tiến độ tộc") end
         end,
         setHomeTelemetry = function(_, progress, islands)
             if not gui.Parent then return end
@@ -3454,6 +3504,38 @@ return function(onStatus)
         end
     end
 
+    local function runV4Trial(token, root)
+        if root.Position.X < 27000 or root.Position.Y < 14000 then
+            status("V4: đang chờ vào khu vực trial")
+            task.wait(1)
+            return
+        end
+        local enemies = enemyFolder()
+        local selected, nearest = nil, math.huge
+        if enemies then
+            for _, enemy in ipairs(enemies:GetChildren()) do
+                local hum, part = aliveEnemy(enemy, enemy.Name)
+                if hum then
+                    local distance = (part.Position - root.Position).Magnitude
+                    if distance < 450 and distance < nearest then
+                        selected, nearest = enemy, distance
+                    end
+                end
+            end
+        end
+        if not selected then
+            status("V4: đang chờ quái trial xuất hiện")
+            task.wait(0.7)
+            return
+        end
+        local part = selected:FindFirstChild("HumanoidRootPart") or
+            selected.PrimaryPart
+        if not part then return end
+        status("V4: đang đánh " .. selected.Name)
+        attackTarget(token, {0, selected.Name, nil, nil, nil,
+            {part.Position.X, part.Position.Y, part.Position.Z}}, selected)
+    end
+
     local function runSelectedBoss(token, root)
         local name = type(farmMode) == "string" and farmMode:match("^boss:(.+)$")
         if not name or #name > 80 then return end
@@ -3650,7 +3732,9 @@ return function(onStatus)
             else
                 styleCharacter(character, root)
                 ensureAura(character)
-                if materialRoute(farmMode) then
+                if farmMode == "v4trial" then
+                    runV4Trial(token, root)
+                elseif materialRoute(farmMode) then
                     runMaterial(token, root)
                 elseif type(farmMode) == "string" and
                     farmMode:match("^boss:[%w%s_%-]+$") then
@@ -3719,6 +3803,7 @@ return function(onStatus)
         weapon = category or weapon
         groupCount = math.clamp(math.floor(tonumber(count) or groupCount), 1, 10)
         if mode == "level" or mode == "bone" or mode == "katakuri" or
+            mode == "v4trial" or
             mode == "fortress" or mode == "cake1" or mode == "cake2" or
             mode == "darkbeard" or mode == "indra" or materialRoute(mode) or
             (type(mode) == "string" and mode:match("^boss:[%w%s_%-]+$") and
@@ -5410,7 +5495,7 @@ local function decode64(encoded)
     return table.concat(parts)
 end
 
-local function createKeyGate(onSuccess, onInvalid)
+local function createKeyGate(onSuccess, onInvalid, onRefresh)
     local parent = player:WaitForChild("PlayerGui")
     local old = parent:FindFirstChild("ItachiHubKey")
     if old then old:Destroy() end
@@ -6218,7 +6303,12 @@ local function createKeyGate(onSuccess, onInvalid)
                     "Key sai, hết hạn hoặc đã bị thu hồi."
                 return
             end
-            local ok, message = pcall(onSuccess)
+            local expiry = tonumber(result.expiresAt)
+            if not expiry and (result.permanent == true or
+                result.duration == "permanent") then
+                expiry = -1
+            end
+            local ok, message = pcall(onSuccess, { expiresAt = expiry })
             if not ok then
                 feedback.Text = "Không mở được menu: " .. tostring(message)
                 return
@@ -6227,22 +6317,35 @@ local function createKeyGate(onSuccess, onInvalid)
             cachedKey = key
             persist()
             gui.Enabled = false
-            local expiry = tonumber(result.expiresAt)
             task.spawn(function()
                 while alive and unlocked do
                     task.wait(120)
                     if not alive then break end
-                    if expiry ~= -1 and expiry and os.time() >= expiry then
-                        cachedKey = nil
-                        persist()
-                        if onInvalid then onInvalid("Key Itachi đã hết hạn") end
-                        break
-                    end
                     local checked = verifyKey(key)
                     if checked and checked.valid ~= true then
                         cachedKey = nil
                         persist()
-                        if onInvalid then onInvalid("Key Itachi đã bị thu hồi") end
+                        if onInvalid then onInvalid("Key Itachi đã bị thu hồi hoặc hết hạn") end
+                        break
+                    end
+                    if checked and checked.valid == true then
+                        local refreshed = tonumber(checked.expiresAt)
+                        if not refreshed and (checked.permanent == true or
+                            checked.duration == "permanent") then
+                            refreshed = -1
+                        end
+                        if refreshed == -1 or (refreshed and refreshed > os.time() and
+                            refreshed < math.huge) then
+                            expiry = refreshed
+                            if type(onRefresh) == "function" then
+                                pcall(onRefresh, expiry)
+                            end
+                        end
+                    end
+                    if expiry and expiry ~= -1 and os.time() >= expiry then
+                        cachedKey = nil
+                        persist()
+                        if onInvalid then onInvalid("Key Itachi đã hết hạn") end
                         break
                     end
                 end
@@ -6435,9 +6538,10 @@ local function createShop(travel, report)
         local function purchase(arrived)
             if not alive then busy = false; return end
             if not arrived then
-                busy = false
-                status("Chưa đến được NPC " .. known.teacher)
-                return
+                -- A failed path is not proof that the server rejects the
+                -- purchase. Try the server once; several style remotes can
+                -- re-equip an owned style without touching its teacher.
+                status("Chưa đến NPC " .. known.teacher .. "; thử máy chủ")
             end
             local function invoke()
                 local ok, response = pcall(function()
@@ -6491,7 +6595,8 @@ local function createShop(travel, report)
         for _, item in pairs(inventory) do
             if type(item) == "table" and type(item.Name) == "string" then
                 counts[item.Name] = (counts[item.Name] or 0) +
-                    (tonumber(item.Count) or 1)
+                    (tonumber(item.Count) or tonumber(item.Quantity) or
+                     tonumber(item.Amount) or 1)
             end
         end
         for _, item in ipairs(materials) do
@@ -6606,6 +6711,62 @@ local function createShop(travel, report)
             status("Đã có Godhuman")
             return "done"
         end
+        -- These independent requirements can be read without changing the
+        -- equipped style. Work on them first so an already mastered account
+        -- does not get sent back to an old teacher simply because that style
+        -- is currently stored rather than equipped.
+        if value("Beli") < 5000000 then
+            status("Godhuman: đang cần " .. tostring(5000000 - value("Beli")) .. " Beli")
+            return "beli"
+        end
+        if value("Fragments") < 5000 then
+            status("Godhuman: đang cần " .. tostring(5000 - value("Fragments")) .. " Fragment")
+            return "fragments"
+        end
+        local item, missing = missingMaterials()
+        if missing then
+            status("Godhuman: " .. missing)
+            if item then
+                if sea() ~= item.sea then
+                    local command = item.sea == 3 and "TravelZou" or "TravelDressrosa"
+                    local comm = remote()
+                    if comm and os.clock() - lastAttempt > 25 then
+                        lastAttempt = os.clock()
+                        status("Godhuman: chuyển Biển " .. item.sea ..
+                            " tìm " .. item.name)
+                        pcall(function() comm:InvokeServer(command) end)
+                    end
+                    return "travel"
+                end
+                return "material", item.mob
+            end
+            return "materials_unknown"
+        end
+        if sea() ~= 3 then
+            local comm = remote()
+            if comm and os.clock() - lastAttempt > 25 then
+                lastAttempt = os.clock()
+                status("Godhuman: về Biển 3 tìm Ancient Monk")
+                pcall(function() comm:InvokeServer("TravelZou") end)
+            end
+            return "travel"
+        end
+        -- The server knows mastery of styles kept outside the Backpack. A
+        -- successful readiness check is stronger than our local tool list.
+        local comm = remote()
+        if comm then
+            local ok, ready = pcall(function()
+                return comm:InvokeServer("BuyGodhuman", true)
+            end)
+            if ok and tonumber(ready) == 1 then
+                if os.clock() - lastAttempt > 25 then
+                    lastAttempt = os.clock()
+                    status("Godhuman: đủ điều kiện; đang mua")
+                    buy(styles[10])
+                end
+                return "purchase"
+            end
+        end
         for _, requirement in ipairs(prerequisites) do
             if not completedStyles[requirement.name] then
             local style = styles[requirement.style]
@@ -6652,42 +6813,6 @@ local function createShop(travel, report)
             completedStyles[requirement.name] = true
             end
         end
-        if value("Beli") < 5000000 then
-            status("Godhuman: đang cần " .. tostring(5000000 - value("Beli")) .. " Beli")
-            return "beli"
-        end
-        if value("Fragments") < 5000 then
-            status("Godhuman: đang cần " .. tostring(5000 - value("Fragments")) .. " Fragment")
-            return "fragments"
-        end
-        local item, missing = missingMaterials()
-        if missing then
-            status("Godhuman: " .. missing)
-            if item then
-                if sea() ~= item.sea then
-                    local command = item.sea == 3 and "TravelZou" or "TravelDressrosa"
-                    local comm = remote()
-                    if comm and os.clock() - lastAttempt > 25 then
-                        lastAttempt = os.clock()
-                        status("Godhuman: chuyển Biển " .. item.sea ..
-                            " tìm " .. item.name)
-                        pcall(function() comm:InvokeServer(command) end)
-                    end
-                    return "travel"
-                end
-                return "material", item.mob
-            end
-            return "materials_unknown"
-        end
-        if sea() ~= 3 then
-            local comm = remote()
-            if comm and os.clock() - lastAttempt > 25 then
-                lastAttempt = os.clock()
-                status("Godhuman: về Biển 3 tìm Ancient Monk")
-                pcall(function() comm:InvokeServer("TravelZou") end)
-            end
-            return "travel"
-        end
         if os.clock() - lastAttempt > 25 then
             lastAttempt = os.clock()
             buy(styles[10])
@@ -6714,12 +6839,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local VirtualInputManager = game:GetService("VirtualInputManager")
 local player = Players.LocalPlayer
 
-local function createProgression(report)
+local function createProgression(report, travel)
     local alive, config = true, {}
     local lastV3, lastCDK = 0, 0
-    local templeRequested = false
+    local lastTempleAttempt = -math.huge
+    local lastV3Waiting = -math.huge
+    local templeTravelBusy = false
     local lastTrialKey, lastTrialAt = nil, 0
     local cdkMode, cdkWeapon
+    local swordMastery, lastSwordLoad = {}, {}
     local function status(message)
         if type(report) == "function" then report(message) end
     end
@@ -6745,13 +6873,44 @@ local function createProgression(report)
             if tool and tool:IsA("Tool") then return tool end
         end
     end
-    local function storedSword(name)
-        local inventory = invoke("getInventory")
-        if type(inventory) ~= "table" then return false end
-        for _, item in pairs(inventory) do
-            if type(item) == "table" and item.Name == name then return true end
+    local function storedSwords()
+        local found, checked = {}, false
+        -- The newer inventory separates swords from materials. Read both
+        -- endpoints so an owned sword is not mistaken for a missing one.
+        for _, command in ipairs({"getInventoryWeapons", "getInventory"}) do
+            local inventory = invoke(command)
+            if type(inventory) == "table" then
+                checked = true
+                for key, item in pairs(inventory) do
+                    local name = type(item) == "table" and item.Name or
+                        type(item) == "string" and item or
+                        type(key) == "string" and key or nil
+                    if type(name) == "string" then
+                        name = (name:match("^(.-)%s*%[") or name):gsub("%s+$", "")
+                        if name == "Yama" or name == "Tushita" or
+                            name == "Cursed Dual Katana" then
+                            local level = type(item) == "table" and
+                                (tonumber(item.Mastery) or tonumber(item.Level)) or 0
+                            found[name] = math.max(found[name] or 0, level or 0)
+                        end
+                    end
+                end
+            end
         end
-        return false
+        return found, checked
+    end
+    local function loadSword(name)
+        local tool = findTool(name)
+        if tool then return tool end
+        if os.clock() - (lastSwordLoad[name] or -math.huge) < 3 then return nil end
+        lastSwordLoad[name] = os.clock()
+        invoke("LoadItem", name)
+        for _ = 1, 5 do
+            task.wait(0.2)
+            tool = findTool(name)
+            if tool then return tool end
+        end
+        return nil
     end
     local function mastery(tool)
         if not tool then return 0 end
@@ -6768,28 +6927,41 @@ local function createProgression(report)
             status("CDK cần cấp 2200 trở lên")
             return
         end
-        if findTool("Cursed Dual Katana") then
+        local inventory, checked = storedSwords()
+        if findTool("Cursed Dual Katana") or
+            inventory["Cursed Dual Katana"] ~= nil then
             status("Đã có CDK")
             return
         end
         local yama, tushita = findTool("Yama"), findTool("Tushita")
-        if not yama and storedSword("Yama") then
-            invoke("LoadItem", "Yama")
-            yama = findTool("Yama")
+        if not yama and inventory.Yama == nil then yama = loadSword("Yama") end
+        if not tushita and inventory.Tushita == nil then
+            tushita = loadSword("Tushita")
         end
-        if not tushita and storedSword("Tushita") then
-            invoke("LoadItem", "Tushita")
-            tushita = findTool("Tushita")
-        end
-        if not yama or not tushita then
-            status("CDK: cần lấy cả Yama và Tushita trước khi làm thử thách")
+        if not yama and inventory.Yama == nil or
+            not tushita and inventory.Tushita == nil then
+            status(checked and
+                "CDK: kho kiếm chưa trả đủ Yama/Tushita; đang thử LoadItem" or
+                "CDK: chưa đọc được kho kiếm; đang thử LoadItem")
             return
         end
-        if mastery(yama) < 350 or mastery(tushita) < 350 then
-            local sword = mastery(yama) < 350 and yama or tushita
-            cdkMode, cdkWeapon = "level", sword.Name
-            status("CDK: đang luyện " .. sword.Name .. " lên 350 thông thạo")
-            return
+        for _, name in ipairs({"Yama", "Tushita"}) do
+            local tool = findTool(name)
+            local level = math.max(swordMastery[name] or 0,
+                inventory[name] or 0, mastery(tool))
+            swordMastery[name] = level
+            if level < 350 then
+                if not tool then tool = loadSword(name) end
+                if not tool then
+                    status("CDK: đã thấy " .. name ..
+                        " trong kho; đang lấy kiếm ra túi để luyện")
+                    return
+                end
+                cdkMode, cdkWeapon = "level", name
+                status("CDK: đang luyện " .. name .. " " ..
+                    tostring(level) .. "/350 thông thạo")
+                return
+            end
         end
         local progress = invoke("CDKQuest", "Progress")
         if type(progress) ~= "table" then
@@ -6802,11 +6974,15 @@ local function createProgression(report)
             return
         end
         if good == 4 and evil == 4 then
+            if not findTool("Yama") and not loadSword("Yama") then
+                status("CDK: đang lấy Yama ra túi để đánh boss cuối")
+                return
+            end
             if lastTrialKey ~= "Boss" or os.clock() - lastTrialAt > 45 then
                 invoke("CDKQuest", "StartTrial", "Boss")
                 lastTrialKey, lastTrialAt = "Boss", os.clock()
             end
-            cdkMode, cdkWeapon = "boss:Cursed Skeleton Boss", yama.Name
+            cdkMode, cdkWeapon = "boss:Cursed Skeleton Boss", "Yama"
             status("CDK: đánh Cursed Skeleton bằng Yama")
             return
         end
@@ -6826,11 +7002,16 @@ local function createProgression(report)
             invoke("CDKQuest", "StartTrial", side)
             lastTrialKey, lastTrialAt = trialKey, os.clock()
         end
+        local requiredSword = side == "Good" and "Tushita" or "Yama"
+        if not findTool(requiredSword) and not loadSword(requiredSword) then
+            status("CDK: đang lấy " .. requiredSword .. " ra túi cho thử thách")
+            return
+        end
         if side == "Good" and (good == 1 or good == -4) then
-            cdkMode, cdkWeapon = "fortress", tushita.Name
+            cdkMode, cdkWeapon = "fortress", requiredSword
             status("CDK: hoàn thành thử thách hải tặc ở pháo đài")
         elseif side == "Good" and good == 2 then
-            cdkMode, cdkWeapon = "boss:Cake Queen", tushita.Name
+            cdkMode, cdkWeapon = "boss:Cake Queen", requiredSword
             status("CDK: tìm Cake Queen cho thử thách Soulless")
         elseif side == "Evil" and (evil == 1 or evil == -4) then
             local haze = player:FindFirstChild("QuestHaze")
@@ -6845,7 +7026,7 @@ local function createProgression(report)
                 end
             end
             if marked then
-                cdkMode, cdkWeapon = "boss:" .. marked, yama.Name
+                cdkMode, cdkWeapon = "boss:" .. marked, requiredSword
                 status("CDK: đánh quái được đánh dấu " .. marked)
             else
                 status("CDK: đang chờ quái Haze được đánh dấu")
@@ -6873,6 +7054,174 @@ local function createProgression(report)
         end
         return false
     end
+    local function inTemple()
+        local character = player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        return root and root.Position.X > 27000 and root.Position.Y > 14000
+    end
+    local function trialActive()
+        local gui = player:FindFirstChild("PlayerGui")
+        local main = gui and gui:FindFirstChild("Main")
+        local hud = main and main:FindFirstChild("TopHUDList")
+        local timer = hud and hud:FindFirstChild("RaidTimer")
+        return timer and timer.Visible == true
+    end
+    local raceDoors = {
+        Human = Vector3.new(29237, 14889, -207),
+        Ghoul = Vector3.new(28673, 14889, 455),
+        Fishman = Vector3.new(28224, 14889, -211),
+        Shark = Vector3.new(28224, 14889, -211),
+        Mink = Vector3.new(29021, 14889, -379),
+        Rabbit = Vector3.new(29021, 14889, -379),
+        Skypiea = Vector3.new(28967, 14918, 234),
+        Angel = Vector3.new(28967, 14918, 234),
+        Cyborg = Vector3.new(28492, 14901, -426),
+    }
+    local function moveTemple(label, position, onArrival)
+        if templeTravelBusy or not travel then return end
+        templeTravelBusy = true
+        travel:go({label = label, position = position,
+            place = game.PlaceId, kind = "npc"}, function(arrived)
+            templeTravelBusy = false
+            if not alive or not config.autoV4 then return end
+            if arrived and onArrival then onArrival() end
+            if not arrived then
+                status("V4: chưa đến được " .. label .. "; sẽ thử lại")
+            end
+        end)
+    end
+    local function currentRace()
+        local data = player:FindFirstChild("Data")
+        local race = data and data:FindFirstChild("Race")
+        return race and tostring(race.Value) or ""
+    end
+    local function trialStep()
+        local raceName = currentRace()
+        if raceName == "Human" or raceName == "Ghoul" then
+            status("V4: trial " .. raceName .. "; đang đánh quái trong phòng")
+            return
+        end
+        local map = workspace:FindFirstChild("Map")
+        local target, label
+        if raceName == "Mink" or raceName == "Rabbit" then
+            local trial = map and map:FindFirstChild("MinkTrial")
+            local part = trial and trial:FindFirstChild("Ceiling", true)
+            if part and part:IsA("BasePart") then
+                target, label = part.Position - Vector3.new(0, 5, 0),
+                    "đích trial Rabbit"
+            end
+        elseif raceName == "Skypiea" or raceName == "Angel" then
+            local trial = map and map:FindFirstChild("SkyTrial")
+            local part = trial and trial:FindFirstChild("FinishPart", true)
+            if part and part:IsA("BasePart") then
+                target, label = part.Position, "đích trial Angel"
+            end
+        elseif raceName == "Cyborg" then
+            local trial = map and map:FindFirstChild("CyborgTrial")
+            local part = trial and trial:FindFirstChild("Floor", true)
+            if part and part:IsA("BasePart") then
+                target, label = part.Position + Vector3.new(0, 180, 0),
+                    "vùng an toàn trial Cyborg"
+            end
+        end
+        if target then
+            local root = player.Character and
+                player.Character:FindFirstChild("HumanoidRootPart")
+            if root and (root.Position - target).Magnitude > 18 then
+                status("V4: đang bay tới " .. label)
+                moveTemple(label, target)
+            else
+                status("V4: đã ở " .. label .. "; chờ kết quả trial")
+            end
+        else
+            status("V4: trial " .. (raceName ~= "" and raceName or "chưa xác định") ..
+                " đang chạy; chưa nhận dạng được mục tiêu")
+        end
+    end
+    local function v4Step()
+        if not thirdSea() then
+            status("V4: cần ở Biển 3 để đến Temple of Time")
+            return
+        end
+        if inTemple() and trialActive() then
+            trialStep()
+            return
+        end
+        local progress = invoke("RaceV4Progress", "Check")
+        if progress == nil then
+            status("V4: máy chủ chưa trả tiến độ; sẽ kiểm tra lại")
+            return
+        end
+        local stage = tonumber(progress)
+        if stage == 1 then invoke("RaceV4Progress", "Begin") end
+        if stage == 3 then invoke("RaceV4Progress", "Continue") end
+        if inTemple() then
+            if templeTravelBusy then
+                status("V4: đang di chuyển trong Temple")
+                return
+            end
+            local raceName = currentRace()
+            local door = raceDoors[raceName]
+            if not door then
+                status("V4: chưa có tuyến cửa cho tộc " ..
+                    (raceName ~= "" and raceName or "chưa xác định"))
+                return
+            end
+            local comm = remote()
+            local doorKnown, doorOpen = pcall(function()
+                return comm:InvokeServer("CheckTempleDoor")
+            end)
+            if not doorKnown then
+                status("V4: chưa kiểm tra được cửa thử thách")
+                return
+            end
+            if doorKnown and doorOpen == false then
+                local map = workspace:FindFirstChild("Map")
+                local temple = map and map:FindFirstChild("Temple of Time")
+                local lever = temple and temple:FindFirstChild("Lever", true)
+                local prompt = lever and lever:FindFirstChildWhichIsA(
+                    "ProximityPrompt", true)
+                if not prompt then
+                    status("V4: cửa chưa mở; đang chờ cần gạt Temple tải")
+                    return
+                end
+                status("V4: đang đến cần gạt mở cửa thử thách")
+                moveTemple("cần gạt Temple", Vector3.new(28575, 14937, 72),
+                    function()
+                        if type(fireproximityprompt) == "function" then
+                            pcall(fireproximityprompt, prompt)
+                            status("V4: đã thử gạt cần; chờ máy chủ xác nhận")
+                        else
+                            status("V4: cần gạt yêu cầu tương tác trong game")
+                        end
+                    end)
+                return
+            end
+            local root = player.Character and
+                player.Character:FindFirstChild("HumanoidRootPart")
+            if root and (root.Position - door).Magnitude > 25 then
+                status("V4: đang bay đến cửa tộc " .. raceName)
+                moveTemple("cửa tộc " .. raceName, door)
+                return
+            end
+            status("V4: ở cửa " .. raceName .. "; chờ người chơi khác mở trial")
+            return
+        end
+        status("V4: đang yêu cầu đến Temple; tiến độ " .. tostring(progress))
+        invoke("RaceV4Progress", "Teleport")
+        task.wait(1.5)
+        if not config.autoV4 or not alive then return end
+        if not inTemple() then
+            -- The entrance remote is the normal game route when the progress
+            -- shortcut does not transport the character.
+            invoke("requestEntrance", Vector3.new(28283, 14897, 105))
+            task.wait(1.5)
+        end
+        if not config.autoV4 or not alive then return end
+        status(inTemple() and
+            "V4: đã đến Temple; chờ cửa thử thách và người chơi khác" or
+            "V4: chưa vào được Temple; kiểm tra điều kiện V4, sẽ thử lại")
+    end
     task.spawn(function()
         while alive do
             if config.autoCDK and os.clock() - lastCDK >= 8 then
@@ -6885,24 +7234,25 @@ local function createProgression(report)
             elseif not config.autoCDK then
                 cdkMode, cdkWeapon = nil, nil
             end
-            if config.autoV3 and os.clock() - lastV3 >= 10 and otherV3Active() then
-                lastV3 = os.clock()
-                pcall(function()
-                    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.T, false, game)
-                    task.wait(0.08)
-                    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.T, false, game)
-                end)
-                status("Đã bấm T khi phát hiện người chơi gần dùng V3")
-            end
-            if config.autoV4 and thirdSea() and not templeRequested then
-                templeRequested = true
-                local progress = invoke("RaceV4Progress", "Check")
-                if progress ~= nil then
-                    invoke("RaceV4Progress", "Teleport")
-                    status("V4: đã yêu cầu đến Temple; tiến độ " .. tostring(progress))
-                else
-                    status("V4: chưa kiểm tra được tiến độ ở máy chủ")
+            if (config.autoV3 or config.autoV4 and inTemple()) and
+                os.clock() - lastV3 >= 10 then
+                if otherV3Active() then
+                    lastV3 = os.clock()
+                    pcall(function()
+                        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.T, false, game)
+                        task.wait(0.08)
+                        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.T, false, game)
+                    end)
+                    status("Đã bấm T khi phát hiện người chơi gần dùng V3")
+                elseif not config.autoV4 and os.clock() - lastV3Waiting >= 12 then
+                    lastV3Waiting = os.clock()
+                    status("V3: đang chờ người chơi trong 100m dùng kỹ năng V3")
                 end
+            end
+            if config.autoV4 and os.clock() - lastTempleAttempt >= 12 then
+                lastTempleAttempt = os.clock()
+                local ok, err = pcall(v4Step)
+                if not ok then status("V4: lỗi xử lý • " .. tostring(err)) end
             end
             task.wait(1)
         end
@@ -6913,10 +7263,23 @@ local function createProgression(report)
             config = { autoCDK = state.autoCDK == true,
                 autoV3 = state.autoV3 == true, autoV4 = state.autoV4 == true }
             if not config.autoCDK then cdkMode, cdkWeapon = nil, nil end
-            if not config.autoV4 or not previouslyV4 then templeRequested = false end
+            if previouslyV4 and not config.autoV4 and templeTravelBusy and travel then
+                travel:cancel()
+                templeTravelBusy = false
+            end
+            if not config.autoV4 or not previouslyV4 then
+                lastTempleAttempt = -math.huge
+            end
         end,
         getFarm = function()
             return cdkMode, cdkWeapon
+        end,
+        getV4Farm = function()
+            if not config.autoV4 or not inTemple() or not trialActive() then
+                return nil
+            end
+            local race = currentRace()
+            return (race == "Human" or race == "Ghoul") and "v4trial" or nil
         end,
         stop = function() alive = false; config = {} end,
     }
@@ -7104,6 +7467,15 @@ local function applyState(state)
         effective.weapon = sword or "Kiem"
         effective.autoChest, effective.autoRaid = false, false
         for _, entry in ipairs(bossModes) do effective[entry[1]] = false end
+    elseif state.autoV4 and progressionController then
+        local trialMode = progressionController:getV4Farm()
+        effective = {}
+        for key, value in pairs(state) do effective[key] = value end
+        effective.enabled = trialMode ~= nil
+        effective.mode = trialMode or "level"
+        effective.count = 1
+        effective.autoChest, effective.autoRaid = false, false
+        for _, entry in ipairs(bossModes) do effective[entry[1]] = false end
     end
     if extrasController then extrasController:setConfig(effective) end
     if espController then espController:setConfig(state) end
@@ -7134,11 +7506,21 @@ local function applyState(state)
     end
 end
 
-local function startHub()
+local function startHub(authorization)
 travelController = createTravel(function(message) notifyStatus(message) end)
 shopController = createShop(travelController, function(message) notifyStatus(message) end)
-progressionController = createProgression(function(message) notifyStatus(message) end)
+progressionController = createProgression(function(message)
+    notifyStatus(message)
+    if menu and type(menu.setRaceStatus) == "function" and
+        (message:match("^V3:") or message:match("^V4:") or
+         message:match("^Đã bấm T")) then
+        menu:setRaceStatus(message)
+    end
+end, travelController)
 menu = createUI(applyState, nil, loadPreferences(), travelController, shopController)
+if menu and type(menu.setKeyExpiry) == "function" then
+    menu:setKeyExpiry(authorization and authorization.expiresAt)
+end
 local espOk, espResult = pcall(createESP)
 if espOk then
     espController = espResult
@@ -7210,7 +7592,8 @@ task.spawn(function()
 end)
 task.spawn(function()
     while telemetryAlive do
-        if pendingState and (pendingState.autoGodhuman or pendingState.autoCDK) then
+        if pendingState and (pendingState.autoGodhuman or
+            pendingState.autoCDK or pendingState.autoV4) then
             local update = {}
             for key, value in pairs(pendingState) do
                 if key ~= "_revision" then update[key] = value end
@@ -8908,5 +9291,9 @@ keyGate = createKeyGate(startHub, function(message)
     warn("ItachiHub: " .. tostring(message))
     if type(environment.ItachiHubCleanup) == "function" then
         environment.ItachiHubCleanup()
+    end
+end, function(expiresAt)
+    if menu and type(menu.setKeyExpiry) == "function" then
+        menu:setKeyExpiry(expiresAt)
     end
 end)
