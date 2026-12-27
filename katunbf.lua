@@ -1065,7 +1065,55 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
 local player = Players.LocalPlayer
 local environment = type(getgenv) == "function" and getgenv() or _G
-local rawConfig = type(environment.Configs) == "table" and environment.Configs or {}
+-- The public loader works by itself. Settings supplied before loading remain
+-- authoritative, including explicit false values.
+local defaultConfig = {
+    Key = "",
+    Quest = {
+        ["Evo Race V1"] = true,
+        ["Evo Race V2"] = true,
+        ["RGB Haki"] = true,
+        ["Pull Lerver"] = true,
+    },
+    GetMelee = true,
+    Sword = {
+        "Dual-Headed Blade", "Smoke Admiral", "Wardens Sword",
+        "Cutlass", "Katana", "Dual Katana", "Triple Katana",
+        "Iron Mace", "Saber", "Pole (1st Form)", "Gravity Blade",
+        "Longsword", "Rengoku", "Midnight Blade", "Soul Cane",
+        "Bisento", "Yama", "Tushita", "Cursed Dual Katana",
+    },
+    Gun = {
+        "Skull Guitar", "Kabucha", "Venom Bow", "Musket",
+        "Flintlock", "Refined Slingshot", "Magma Blaster",
+        "Dual Flintlock", "Cannon", "Bizarre Revolver", "Bazooka",
+    },
+    ["Auto Active Race V4"] = true,
+    ["FPS Limit"] = 60,
+    ["Auto Load"] = true,
+    ["Boost FPS"] = true,
+    ["Hop Fruits"] = true,
+    ["Hop Near"] = {Enabled = false, Distance = 500},
+    Webhook = {URL = "", Interval = 300},
+}
+if type(environment.Configs) ~= "table" then environment.Configs = {} end
+local rawConfig = environment.Configs
+for name, value in pairs(defaultConfig) do
+    if rawConfig[name] == nil then rawConfig[name] = value end
+end
+for name, value in pairs(defaultConfig.Quest) do
+    if type(rawConfig.Quest) == "table" and rawConfig.Quest[name] == nil then
+        rawConfig.Quest[name] = value
+    end
+end
+for _, group in ipairs({"Hop Near", "Webhook"}) do
+    local configured = rawConfig[group]
+    if type(configured) == "table" then
+        for name, value in pairs(defaultConfig[group]) do
+            if configured[name] == nil then configured[name] = value end
+        end
+    end
+end
 local questConfig = type(rawConfig.Quest) == "table" and rawConfig.Quest or {}
 local settings = {
     key = type(rawConfig.Key) == "string" and rawConfig.Key or "",
