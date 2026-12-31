@@ -1,3 +1,211 @@
+-- ItachiHub dark sidebar skin. The original Main code follows this block.
+-- Existing buttons and pages are moved intact so their callbacks stay connected.
+local function itachiApplySidebar(root)
+    local panel = root:FindFirstChild("Panel", true)
+    if not panel or panel:GetAttribute("ItachiSidebarReady") then return false end
+    local seaTab = panel:FindFirstChild("seaTab", true)
+    local famTab = panel:FindFirstChild("famTab", true)
+    local search = panel:FindFirstChild("FindFeature", true)
+    local results = panel:FindFirstChild("SearchResults", true)
+    if not (seaTab and famTab and search and results) then return false end
+    local interior = seaTab.Parent
+    if not interior or not interior:IsA("Frame") then return false end
+
+    local function paint(object, background, outline)
+        if background then object.BackgroundColor3 = background end
+        local edge = object:FindFirstChildOfClass("UIStroke")
+        if edge and outline then edge.Color = outline end
+    end
+    local ink = Color3.fromRGB(12, 12, 14)
+    local accent = Color3.fromRGB(224, 28, 54)
+    local edge = Color3.fromRGB(116, 30, 44)
+    local offset = UDim2.fromOffset
+    local oldSize = panel.Size
+
+    panel:SetAttribute("ItachiSidebarReady", true)
+    local finalSize = UDim2.new(oldSize.X.Scale, 880, oldSize.Y.Scale, 720)
+    panel.Size = finalSize
+    -- Main animates its old 690px width whenever the window reopens.
+    -- Let that animation finish before restoring the wider layout.
+    panel:GetPropertyChangedSignal("Visible"):Connect(function()
+        if panel.Visible then
+            task.delay(0.48, function()
+                if panel.Parent and panel.Visible then panel.Size = finalSize end
+            end)
+        end
+    end)
+    task.delay(0.48, function()
+        if panel.Parent and panel.Visible then panel.Size = finalSize end
+    end)
+    paint(panel, ink, accent)
+    local gradient = panel:FindFirstChildOfClass("UIGradient")
+    if gradient then
+        gradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(32, 17, 22)),
+            ColorSequenceKeypoint.new(0.55, Color3.fromRGB(19, 15, 17)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 10, 12)),
+        })
+    end
+    local stage = panel.Parent
+    for _, name in ipairs({"Depth1", "Depth2"}) do
+        local shadow = stage and stage:FindFirstChild(name)
+        if shadow then
+            shadow.Size = offset(880, 720)
+            if name == "Depth1" then paint(shadow, Color3.fromRGB(83, 20, 31)) end
+            shadow.Visible = false
+            shadow:GetPropertyChangedSignal("Visible"):Connect(function()
+                if shadow.Visible then shadow.Visible = false end
+            end)
+        end
+    end
+    local fire = stage and stage:FindFirstChild("FireBorder")
+    if fire then
+        fire.Visible = false
+        fire:GetPropertyChangedSignal("Visible"):Connect(function()
+            if fire.Visible then fire.Visible = false end
+        end)
+    end
+
+    for _, child in ipairs(panel:GetChildren()) do
+        if child:IsA("ImageLabel") and child.Name == "BackgroundArt" then
+            child.Size = offset(896, 736)
+            child.ImageTransparency = math.max(child.ImageTransparency, 0.5)
+        elseif child:IsA("Frame") and child.Size.X.Offset == 690 and child.Size.Y.Offset == 720 then
+            child.Size = offset(880, 720)
+        elseif child.Name == "DragHandle" then
+            child.Size = offset(850, 77)
+        elseif child:IsA("TextLabel") and child.RichText and string.find(child.Text, "ITACHI", 1, true) then
+            child.Position = offset(38, 14)
+        elseif child:IsA("TextLabel") and string.find(child.Text, "BLOX FRUITS", 1, true) then
+            child.Position = offset(40, 49)
+        elseif child:IsA("TextButton") and child.Text == "×" and child.Size.X.Offset == 28 then
+            child.Position = offset(833, 25)
+            paint(child, Color3.fromRGB(91, 23, 36), edge)
+        elseif child:IsA("Frame") and child.Size.X.Offset == 650 and child.Size.Y.Offset == 2 then
+            child.Size = offset(840, 2)
+            paint(child, accent)
+        end
+    end
+
+    interior.Position = offset(210, 98)
+    paint(interior, Color3.fromRGB(22, 19, 22), edge)
+
+    local sidebar = Instance.new("Frame")
+    sidebar.Name = "ItachiSidebar"
+    sidebar.Parent = panel
+    sidebar.Position = offset(18, 98)
+    sidebar.Size = offset(180, 600)
+    sidebar.BorderSizePixel = 0
+    sidebar.BackgroundColor3 = Color3.fromRGB(22, 19, 21)
+    sidebar.ZIndex = 42
+    local round = Instance.new("UICorner", sidebar)
+    round.CornerRadius = UDim.new(0, 12)
+    local line = Instance.new("UIStroke", sidebar)
+    line.Color = edge
+    line.Thickness = 1
+
+    local searchBox = search.Parent
+    searchBox.Parent = sidebar
+    searchBox.Position = offset(10, 12)
+    searchBox.Size = offset(160, 40)
+    paint(searchBox, Color3.fromRGB(38, 29, 32), edge)
+    search.Size = offset(112, 40)
+    search.PlaceholderText = "Tìm chức năng"
+    search.TextColor3 = Color3.fromRGB(246, 235, 237)
+    local clear = searchBox:FindFirstChildWhichIsA("TextButton")
+    if clear then clear.Position = offset(125, 0) end
+    results.Position = offset(210, 150)
+
+    local specs = {
+        {"home", "⌂  HOME"}, {"fam", "◈  FAM"},
+        {"other", "◈  FAM KHÁC"}, {"fruit", "◆  FRUIT & RAID"},
+        {"sea", "≋  SEE EVENT"}, {"shop", "▣  SHOP"},
+        {"esp", "◎  ESP"}, {"combat", "⚔  PVP"},
+        {"race", "✦  NGƯỜI TỘC"}, {"settings", "⚙  CÀI ĐẶT"},
+    }
+    local homeButton
+    for _, child in ipairs(panel:GetChildren()) do
+        if child:IsA("TextButton") and child.Text == "HOME" then
+            homeButton = child
+            break
+        end
+    end
+    for _, spec in ipairs(specs) do
+        if spec[1] ~= "home" and not panel:FindFirstChild(spec[1] .. "Tab", true) then
+            return false
+        end
+    end
+    local moved = 0
+    for index, spec in ipairs(specs) do
+        local button = spec[1] == "home" and homeButton or panel:FindFirstChild(spec[1] .. "Tab", true)
+        if button and button:IsA("TextButton") then
+            button.Parent = sidebar
+            button.Name = spec[1] .. "Tab"
+            button.Position = offset(10, 64 + (index - 1) * 49)
+            button.Size = offset(160, 41)
+            button.Text = spec[2]
+            button.TextSize = 12
+            button.TextXAlignment = Enum.TextXAlignment.Left
+            button.TextColor3 = Color3.fromRGB(247, 236, 238)
+            button.BackgroundColor3 = index == 1 and Color3.fromRGB(160, 31, 49) or Color3.fromRGB(39, 28, 31)
+            local tabStroke = button:FindFirstChildOfClass("UIStroke")
+            if tabStroke then tabStroke.Color = edge end
+            local padding = button:FindFirstChildOfClass("UIPadding") or Instance.new("UIPadding", button)
+            padding.PaddingLeft = UDim.new(0, 13)
+            moved = moved + 1
+        end
+    end
+    if moved < 9 then return false end
+
+    local pageNames = {
+        "HomePage", "FamControls", "OtherFarmPage", "FruitRaidPage",
+        "SeaEventPage", "ShopPage", "ESPPage", "CombatPage",
+        "RacePage", "SettingsPage",
+    }
+    for _, name in ipairs(pageNames) do
+        local page = interior:FindFirstChild(name)
+        if page and page:IsA("GuiObject") then
+            page.Position = offset(page.Position.X.Offset, 12)
+            page.Size = offset(page.Size.X.Offset, 573)
+            if page:IsA("ScrollingFrame") then
+                page.ScrollBarImageColor3 = accent
+            end
+            if page.BackgroundTransparency < 1 then
+                paint(page, Color3.fromRGB(18, 16, 18), edge)
+            end
+        end
+    end
+    return true
+end
+
+task.spawn(function()
+    local player = game:GetService("Players").LocalPlayer
+    if not player then return end
+    local playerGui = player:WaitForChild("PlayerGui")
+    local coreGui = game:GetService("CoreGui")
+    local hiddenGui
+    if type(gethui) == "function" then
+        local ok, gui = pcall(gethui)
+        if ok then hiddenGui = gui end
+    end
+    local function findRoot()
+        for _, parent in ipairs({playerGui, coreGui, hiddenGui}) do
+            if parent then
+                local root = parent:FindFirstChild("ItachiHubUI")
+                if root then return root end
+            end
+        end
+    end
+    local previousRoot = findRoot()
+    while task.wait(0.5) do
+        local root = findRoot()
+        if root and root ~= previousRoot and not root:GetAttribute("ItachiSidebarReady") then
+            local ok, done = pcall(itachiApplySidebar, root)
+            if ok and done then return end
+        end
+    end
+end)
+
 -- ItachiHub protected release
 local ITACHI_ART_KEY=function() return table.concat({
     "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",
